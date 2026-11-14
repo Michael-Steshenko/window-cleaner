@@ -145,7 +145,7 @@ To install the script to run on startup run the `install.cmd` script or manually
 - Press Win+R to open the Run dialog and type `shell:common startup` this will open a folder from which programs are launched at startup.
 - Place the AHK script or shortcut to the AHK script in that folder.
 
-> **Note:** `keyboard-manager.ahk` relies on PowerToys remapping CapsLock to F18.
+> **Note:** `keyboard-manager.ahk` uses CapsLock as the Hyper key (hold for Hyper, tap for Escape) and handles it itself, so no PowerToys/registry remap is needed. If you have an old CapsLock → F18 remap in PowerToys Keyboard Manager, remove it.
 
 ### Visual Studio
 

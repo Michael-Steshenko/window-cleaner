@@ -117,10 +117,10 @@ AppleMusicMode() {
 
     ih := InputHook("L1 T" timeout)
     ; Every key ends the mode, so non-text keys (arrows, Tab, ...) can be reported too.
-    ; Modifiers are excluded so Shift+letter still works, and CapsLock/F18 (the Hyper
+    ; Modifiers are excluded so Shift+letter still works, and CapsLock (the Hyper
     ; key, whose tap sends the Escape that cancels the mode) so they don't end it first
     ih.KeyOpt("{All}", "E")
-    ih.KeyOpt("{LShift}{RShift}{LCtrl}{RCtrl}{LAlt}{RAlt}{LWin}{RWin}{CapsLock}{F18}", "-E")
+    ih.KeyOpt("{LShift}{RShift}{LCtrl}{RCtrl}{LAlt}{RAlt}{LWin}{RWin}{CapsLock}", "-E")
     ih.Start()
     ih.Wait()
 

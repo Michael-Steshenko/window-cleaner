@@ -40,21 +40,27 @@ IsWindowOnCurrentDesktop(hwnd) {
 }
 
 ; ============================================================================
-; F18 as Hyper Key (CapsLock remapped to F18 via PowerToys/Registry)
+; CapsLock as Hyper Key
 ; ============================================================================
-global F18Time := 0
-global F18Down := false
+global HyperTime := 0
+global HyperDown := false
 global LastMinimizedHwnd := 0
 
-*F18:: {
-    global F18Time, F18Down
-    F18Time := A_TickCount
-    F18Down := true
+; CapsLock never toggles capitals, it's only used as the Hyper key
+SetCapsLockState "AlwaysOff"
+
+*CapsLock:: {
+    global HyperTime, HyperDown
+    ; Ignore key auto-repeat so the tap timer starts at the first press
+    if HyperDown
+        return
+    HyperTime := A_TickCount
+    HyperDown := true
 }
 
-*F18 Up:: {
-    global F18Time, F18Down, LastMinimizedHwnd
-    F18Down := false
+*CapsLock Up:: {
+    global HyperTime, HyperDown, LastMinimizedHwnd
+    HyperDown := false
     LastMinimizedHwnd := 0
 
     ; Release LWin if it was held down by a window management shortcut
@@ -63,11 +69,68 @@ global LastMinimizedHwnd := 0
 
     ; If no other hotkeys fired between Down and Up, it was a tap.
     ; SendEvent, not Send (SendInput): an Escape sent via SendInput from this
-    ; PowerToys-triggered hotkey never reaches (not sure why) an active InputHook
-    ; (e.g. Apple Music mode)
-    if (A_PriorHotkey = "*F18" && A_TickCount - F18Time < 400)
+    ; hotkey didn't reach an active InputHook (e.g. Apple Music mode)
+    if (A_PriorHotkey = "*CapsLock" && A_TickCount - HyperTime < 400)
         SendEvent "{Escape}"
 }
+
+; ============================================================================
+; Recover when another program's keyboard hook cuts us off
+; ============================================================================
+; Low-level keyboard hooks are called newest-first, and each one must pass the
+; key on to the next. Some games (e.g. RDR2) install a hook on launch that doesn't,
+; so our hotkeys stop firing while the key itself still reaches Windows.
+; Raw input is delivered after all hooks, so we watch CapsLock there too: if raw
+; input sees a press our hook didn't, reinstall the hook to put it first again.
+; This only rehooks when we've actually been cut off.
+RegisterRawCapsLockWatch() {
+    ; RAWINPUTDEVICE { usUsagePage, usUsage, dwFlags, hwndTarget }
+    rid := Buffer(8 + A_PtrSize, 0)
+    NumPut("UShort", 0x01, "UShort", 0x06, "UInt", 0x100, rid)  ; Generic Desktop / Keyboard, RIDEV_INPUTSINK
+    NumPut("Ptr", A_ScriptHwnd, rid, 8)
+    DllCall("RegisterRawInputDevices", "Ptr", rid, "UInt", 1, "UInt", rid.Size)
+    OnMessage(0x00FF, OnRawInput)  ; WM_INPUT
+}
+
+OnRawInput(wParam, lParam, *) {
+    static headerSize := 8 + 2 * A_PtrSize
+    static buf := Buffer(headerSize + 16)
+    static physDown := false
+    size := buf.Size
+    if DllCall("GetRawInputData", "Ptr", lParam, "UInt", 0x10000003, "Ptr", buf, "UInt*", &size, "UInt", headerSize, "UInt") = -1
+        return
+    ; RAWKEYBOARD { MakeCode, Flags, Reserved, VKey, ... }
+    if (NumGet(buf, headerSize + 6, "UShort") != 0x14)  ; VK_CAPITAL
+        return
+    if (NumGet(buf, headerSize + 2, "UShort") & 1) {  ; RI_KEY_BREAK
+        physDown := false
+        return
+    }
+    if physDown  ; auto-repeat
+        return
+    physDown := true
+    ; The hook runs before raw input, so if it's working HyperTime was just set.
+    ; Check a moment later, in case the hotkey thread is briefly delayed.
+    pressTime := A_TickCount
+    SetTimer(() => CheckHookCutOff(pressTime), -100)
+}
+
+CheckHookCutOff(pressTime) {
+    global HyperTime, HyperDown
+    if (pressTime - HyperTime < 200)
+        return
+    InstallKeybdHook(true, true)
+    ShowOSD("Hyper key hook reinstalled", "⌨️")
+    ; The press slipped through as a real CapsLock and toggled capitals; undo that
+    SetCapsLockState "AlwaysOff"
+    ; If CapsLock is still held, treat it as Hyper so this press isn't lost
+    if (DllCall("GetAsyncKeyState", "Int", 0x14, "Short") < 0) {
+        HyperTime := A_TickCount
+        HyperDown := true
+    }
+}
+
+RegisterRawCapsLockWatch()
 
 ; Normalize to *.exe for process matching/launching
 NormalizeExe(name) {
@@ -320,7 +383,7 @@ VSCodePath := EnvGet("LOCALAPPDATA") "\Programs\Microsoft VS Code\Code.exe"
 VisualStudioProcessName := "devenv"
 terminalApps := ReadAppList("Terminal")
 
-#HotIf F18Down
+#HotIf HyperDown
 
 ; Hyper Key combinations
 *1:: LaunchOrCycle("1Password")
