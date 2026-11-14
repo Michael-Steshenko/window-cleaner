@@ -325,7 +325,7 @@ terminalApps := ReadAppList("Terminal")
 ; Hyper Key combinations
 *1:: LaunchOrCycle("1Password")
 *2:: LaunchOrCycle(["Chrome", "MSEdge"], true)
-*3:: LaunchOrCycle([VSCodePath, VisualStudioProcessName], true)
+*3:: LaunchOrCycle([VSCodePath, VisualStudioProcessName, "Blender"], true)
 *4:: LaunchOrCycle(terminalApps, true)
 *5:: LaunchOrCycle(EnvGet("LOCALAPPDATA") "\Programs\Obsidian\Obsidian.exe")
 ; For discord the path does not match the app name,
