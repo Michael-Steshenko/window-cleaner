@@ -80,10 +80,11 @@ SetCapsLockState "AlwaysOff"
 ; Low-level keyboard hooks are called newest-first, and each one must pass the
 ; key on to the next. Some games (e.g. RDR2) install a hook on launch that doesn't,
 ; so our hotkeys stop firing while the key itself still reaches Windows.
-; Raw input is delivered after all hooks, so we watch CapsLock there too: if raw
-; input sees a press our hook didn't, reinstall the hook to put it first again.
-; This only rehooks when we've actually been cut off.
-RegisterRawCapsLockWatch() {
+; Raw input is delivered after all hooks, and only for keys no hook blocked. Our
+; hook always blocks CapsLock, so raw input only ever sees a physical CapsLock
+; when we've been cut off: then reinstall the hook to put it first again. This
+; happens on the CapsLock press itself, so the Hyper shortcut that follows works.
+RegisterRawInputWatch() {
     ; RAWINPUTDEVICE { usUsagePage, usUsage, dwFlags, hwndTarget }
     rid := Buffer(8 + A_PtrSize, 0)
     NumPut("UShort", 0x01, "UShort", 0x06, "UInt", 0x100, rid)  ; Generic Desktop / Keyboard, RIDEV_INPUTSINK
@@ -93,44 +94,41 @@ RegisterRawCapsLockWatch() {
 }
 
 OnRawInput(wParam, lParam, *) {
+    global HyperTime, HyperDown
     static headerSize := 8 + 2 * A_PtrSize
     static buf := Buffer(headerSize + 16)
-    static physDown := false
     size := buf.Size
     if DllCall("GetRawInputData", "Ptr", lParam, "UInt", 0x10000003, "Ptr", buf, "UInt*", &size, "UInt", headerSize, "UInt") = -1
         return
     ; RAWKEYBOARD { MakeCode, Flags, Reserved, VKey, ... }
     if (NumGet(buf, headerSize + 6, "UShort") != 0x14)  ; VK_CAPITAL
         return
+    ; RAWINPUTHEADER.hDevice is 0 for injected input (e.g. SetCapsLockState), ignore it
+    if !NumGet(buf, 8, "Ptr")
+        return
+
     if (NumGet(buf, headerSize + 2, "UShort") & 1) {  ; RI_KEY_BREAK
-        physDown := false
+        ; Released before the reinstalled hook could see it
+        HyperDown := false
         return
     }
-    if physDown  ; auto-repeat
+    if HyperDown  ; auto-repeat before the reinstall took effect
         return
-    physDown := true
-    ; The hook runs before raw input, so if it's working HyperTime was just set.
-    ; Check a moment later, in case the hotkey thread is briefly delayed.
-    pressTime := A_TickCount
-    SetTimer(() => CheckHookCutOff(pressTime), -100)
+    ; The reinstalled hook won't see this press, only its release, so start Hyper here
+    HyperTime := A_TickCount
+    HyperDown := true
+    ; Deferred so this callback returns quickly and doesn't drop raw input
+    SetTimer(RecoverHook, -1)
 }
 
-CheckHookCutOff(pressTime) {
-    global HyperTime, HyperDown
-    if (pressTime - HyperTime < 200)
-        return
+RecoverHook() {
     InstallKeybdHook(true, true)
     ShowOSD("Hyper key hook reinstalled", "⌨️")
-    ; The press slipped through as a real CapsLock and toggled capitals; undo that
+    ; The press went through as a real CapsLock and toggled capitals; undo that
     SetCapsLockState "AlwaysOff"
-    ; If CapsLock is still held, treat it as Hyper so this press isn't lost
-    if (DllCall("GetAsyncKeyState", "Int", 0x14, "Short") < 0) {
-        HyperTime := A_TickCount
-        HyperDown := true
-    }
 }
 
-RegisterRawCapsLockWatch()
+RegisterRawInputWatch()
 
 ; Normalize to *.exe for process matching/launching
 NormalizeExe(name) {
