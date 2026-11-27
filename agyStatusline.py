@@ -40,8 +40,9 @@ def get_git_branch(start_path):
     return "none"
 
 def get_quota_pct(bucket):
+    """Percent left, or None when agy hasn't sent quota yet (first refresh at startup)."""
     if not bucket or not isinstance(bucket, dict):
-        return "100%"
+        return None
     rem = bucket.get("remaining_fraction")
     if rem is not None:
         try:
@@ -55,7 +56,7 @@ def get_quota_pct(bucket):
                 return f"{round(float(val))}%"
             except Exception:
                 pass
-    return "100%"
+    return None
 
 def format_reset_duration(bucket):
     if not bucket or not isinstance(bucket, dict):
@@ -72,9 +73,8 @@ def format_reset_duration(bucket):
     if secs is not None:
         try:
             secs = max(0, int(secs))
-            h = secs // 3600
-            m = (secs % 3600) // 60
-            return f"{h}h {m}m"
+            d, h, m = secs // 86400, secs % 86400 // 3600, secs % 3600 // 60
+            return f"{d}d {h}h" if d else f"{h}h {m}m"
         except Exception:
             pass
     return "0h 0m"
@@ -146,12 +146,13 @@ def main():
         wk_bucket = q.get("gemini-weekly")
         fh_bucket = q.get("gemini-5h")
 
-    wk_pct = get_quota_pct(wk_bucket)
-    wk_time = format_reset_duration(wk_bucket)
-    fh_pct = get_quota_pct(fh_bucket)
-    fh_time = format_reset_duration(fh_bucket)
+    def usage(label, bucket):
+        pct = get_quota_pct(bucket)
+        if pct is None:
+            return f"{label}: …"
+        return f"{label}: {pct} [{format_reset_duration(bucket)}]"
 
-    usage_str = f"Week: {wk_pct} [{wk_time}] │ 5h: {fh_pct} [{fh_time}]"
+    usage_str = f"{usage('Week', wk_bucket)} │ {usage('5h', fh_bucket)}"
 
     full_line = (
         f"🗀 {folder} · "
