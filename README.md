@@ -184,6 +184,14 @@ Custom status line script [`agyStatusline.py`](./agyStatusline.py) (folder, bran
 
 ## Configurations
 
+### Display resolution with a real signal (Samsung G9 27" picture size)
+
+Windows Settings sets a lower resolution than the panel's (e.g. 2560x1440 on the 5120x1440 G9) with the GPU scaling it: the cable still carries 5120x1440, so the monitor's 27" picture size squishes it, and Adrenalin's GPU Scaling switch doesn't change that. [`set-display-mode.py`](./set-display-mode.py) sets the mode with the scaling left to the display (`DMDFO_DEFAULT`), so the monitor gets a real 2560x1440 signal and its auto size picks 27" by itself.
+
+- Install: `powershell -ExecutionPolicy Bypass -File install-display-shortcuts.ps1` creates the desktop shortcuts "Desktop 2560x1440" and "Desktop 5120x1440" (240 Hz, saved across restarts). Needs Python (`pythonw.exe`), no admin.
+- Switch with the shortcuts, not Windows Settings: Settings goes back to GPU scaling (and may drop the refresh rate to 120 Hz).
+- Manual: `pythonw set-display-mode.py 2560 1440 240`
+
 ### Setting up enviorment variables in WSL
 
 - `sudo nvim ~/.bashrc`
