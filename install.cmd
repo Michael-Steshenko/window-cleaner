@@ -4,6 +4,7 @@
 :: 3. Installs agyStatusline.py to ~/.gemini/antigravity-cli/ via symbolic link
 :: 4. Installs .wezterm.lua to ~/.wezterm.lua via symbolic link
 :: 5. Installs Microsoft.PowerShell_profile.ps1 to ~/Documents/PowerShell/ via symbolic link
+:: 6. Creates the "Desktop 2560x1440" / "Desktop 5120x1440" shortcuts (install-display-shortcuts.ps1)
 @echo off
 setlocal
 
@@ -54,6 +55,11 @@ call :CreateSymlink "%TARGET%" "%LINK%"
 call :CreateSymlink "%AGY_TARGET%" "%AGY_LINK%"
 call :CreateSymlink "%WEZTERM_TARGET%" "%WEZTERM_LINK%"
 call :CreateSymlink "%PS_TARGET%" "%PS_LINK%"
+
+:: Display mode shortcuts
+echo Creating display mode shortcuts...
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0install-display-shortcuts.ps1"
+if %errorLevel% neq 0 set /a ERRORS+=1
 
 echo.
 if %ERRORS% gtr 0 (

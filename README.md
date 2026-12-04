@@ -192,7 +192,7 @@ The problem: Windows Settings changes the desktop mode but not the active signal
 
 [`set-display-mode.py`](./set-display-mode.py) sets the mode with the scaling left to the display (`DMDFO_DEFAULT`), so the active signal mode becomes the desktop mode.
 
-- Install: `powershell -ExecutionPolicy Bypass -File install-display-shortcuts.ps1` creates the desktop shortcuts "Desktop 2560x1440" and "Desktop 5120x1440" (240 Hz, saved across restarts). Needs Python (`pythonw.exe`), no admin.
+- Install: `install.cmd` (or on its own `powershell -ExecutionPolicy Bypass -File install-display-shortcuts.ps1`) creates the desktop shortcuts "Desktop 2560x1440" and "Desktop 5120x1440" (240 Hz, saved across restarts). Needs Python (`pythonw.exe`), no admin.
 - Switch with the shortcuts, not Windows Settings: Settings goes back to GPU scaling (and may drop the refresh rate to 120 Hz).
 - Manual: `pythonw set-display-mode.py 2560 1440 240`
 - Side note: with the picture size set to 27" in the display OSD settings, the GPU-scaled 5120x1440 signal shows squished (the monitor shrinks the whole 5120-wide signal into the 27" area); a real 2560x1440 signal shows correctly.
