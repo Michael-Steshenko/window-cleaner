@@ -10,7 +10,7 @@ if (-not $pyw) {
     $py = (Get-Command python.exe -ErrorAction SilentlyContinue).Source
     if ($py) { $pyw = & $py -c "import sys,os;print(os.path.join(os.path.dirname(sys.executable),'pythonw.exe'))" }
 }
-if (-not $pyw -or -not (Test-Path $pyw)) { Write-Error 'pythonw.exe not found: install Python first (winget install Python.Python.3.14).' }
+if (-not $pyw -or -not (Test-Path $pyw)) { Write-Error 'pythonw.exe not found: install Python first (winget install Python.PythonInstallManager).' }
 $desktop = [Environment]::GetFolderPath('Desktop')
 $shell = New-Object -ComObject WScript.Shell
 foreach ($m in @(@(2560, 1440), @(5120, 1440))) {
