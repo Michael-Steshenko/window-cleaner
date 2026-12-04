@@ -184,13 +184,18 @@ Custom status line script [`agyStatusline.py`](./agyStatusline.py) (folder, bran
 
 ## Configurations
 
-### Display resolution with a real signal (Samsung G9 27" picture size)
+### Display resolution with a real signal
 
-Windows Settings sets a lower resolution than the panel's (e.g. 2560x1440 on the 5120x1440 G9) with the GPU scaling it: the cable still carries 5120x1440, so the monitor's 27" picture size squishes it, and Adrenalin's GPU Scaling switch doesn't change that. [`set-display-mode.py`](./set-display-mode.py) sets the mode with the scaling left to the display (`DMDFO_DEFAULT`), so the monitor gets a real 2560x1440 signal and its auto size picks 27" by itself.
+How I want to use the display (Samsung G9, 5120x1440): picture size on auto, and the resolution changed in Windows, so the monitor follows the signal (2560x1440 shows at 27" size).
+
+The problem: Windows Settings changes the desktop mode but not the active signal mode. At 2560x1440 the GPU keeps sending the panel's native 5120x1440 and scales the desktop into the middle of it (Settings > Display > Advanced display shows "Active signal mode 5120x1440"). AMD Adrenalin's GPU Scaling switch doesn't change this, and games that set their own fullscreen mode run into the same 5120x1440 signal. The cost in games: every frame has to be placed into the middle of the 5120-wide output, which makes Windows' flip a bit slower (measured in iGunZ at 2560x1440: about 9 µs per frame, +0.05-0.08 ms input-to-screen latency and 1-2% fps uncapped; none at a 250 fps cap). With a real 2560x1440 signal nothing is scaled or placed: the frame goes to the monitor 1:1.
+
+[`set-display-mode.py`](./set-display-mode.py) sets the mode with the scaling left to the display (`DMDFO_DEFAULT`), so the active signal mode becomes the desktop mode.
 
 - Install: `powershell -ExecutionPolicy Bypass -File install-display-shortcuts.ps1` creates the desktop shortcuts "Desktop 2560x1440" and "Desktop 5120x1440" (240 Hz, saved across restarts). Needs Python (`pythonw.exe`), no admin.
 - Switch with the shortcuts, not Windows Settings: Settings goes back to GPU scaling (and may drop the refresh rate to 120 Hz).
 - Manual: `pythonw set-display-mode.py 2560 1440 240`
+- Side note: with the picture size set to 27" by hand, the GPU-scaled 5120x1440 signal shows squished (the monitor shrinks the whole 5120-wide signal into the 27" area); a real 2560x1440 signal shows correctly.
 
 ### Setting up enviorment variables in WSL
 
